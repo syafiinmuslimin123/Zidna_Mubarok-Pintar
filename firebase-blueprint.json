@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil akun pendidik atau admin yang terdaftar di Guru Pintar.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "schoolName": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "role": {
+          "type": "string",
+          "enum": ["guru", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Penanda hak akses administrator yang hanya dikelola melalui konsol Firebase.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        }
+      },
+      "required": ["uid", "email"]
+    },
+    "PerangkatDocument": {
+      "title": "PerangkatDocument",
+      "description": "Paket perangkat pembelajaran Kurikulum Merdeka (Modul Ajar, CP/TP/ATP, Prota/Promes, LKPD, Asesmen).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "judul": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "jenjang": {
+          "type": "string",
+          "enum": ["SD / MI", "SMP / MTs", "SMA / MA", "SMK"]
+        },
+        "fase": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "kelas": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "mataPelajaran": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "payload": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "judul", "jenjang", "fase", "kelas", "mataPelajaran", "payload", "createdAt", "updatedAt"]
+    },
+    "MateriDocument": {
+      "title": "MateriDocument",
+      "description": "Deck presentasi Materi Ajar yang dapat diunduh sebagai PowerPoint (.pptx).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "judul": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "jenjang": {
+          "type": "string",
+          "enum": ["SD / MI", "SMP / MTs", "SMA / MA", "SMK"]
+        },
+        "mataPelajaran": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "slideCount": {
+          "type": "integer"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["emerald", "sky", "slate", "ochre"]
+        },
+        "payload": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "judul", "jenjang", "mataPelajaran", "slideCount", "theme", "payload", "createdAt", "updatedAt"]
+    },
+    "BankSoalDocument": {
+      "title": "BankSoalDocument",
+      "description": "Paket Bank Soal lengkap dengan Kisi-kisi Soal, Soal Pilihan Ganda, dan Soal Uraian.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "judul": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "jenjang": {
+          "type": "string",
+          "enum": ["SD / MI", "SMP / MTs", "SMA / MA", "SMK"]
+        },
+        "mataPelajaran": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "jenisEvaluasi": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "jumlahPg": {
+          "type": "integer"
+        },
+        "jumlahUraian": {
+          "type": "integer"
+        },
+        "payload": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "judul", "jenjang", "mataPelajaran", "jenisEvaluasi", "jumlahPg", "jumlahUraian", "payload", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Profil pengguna privat (email PII terisolasi untuk pemilik akun atau admin)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "AdminRecord" },
+      "description": "Daftar UID administrator terverifikasi (hanya dibaca oleh pemilik atau admin)."
+    },
+    "/users/{userId}/perangkat/{docId}": {
+      "schema": { "$ref": "PerangkatDocument" },
+      "description": "Arsip Perangkat Pembelajaran milik masing-masing guru."
+    },
+    "/users/{userId}/materi/{docId}": {
+      "schema": { "$ref": "MateriDocument" },
+      "description": "Arsip Materi Ajar & slide presentasi PPT milik masing-masing guru."
+    },
+    "/users/{userId}/bankSoal/{docId}": {
+      "schema": { "$ref": "BankSoalDocument" },
+      "description": "Arsip Bank Soal, Kisi-kisi, PG, dan Uraian milik masing-masing guru."
+    }
+  }
+}

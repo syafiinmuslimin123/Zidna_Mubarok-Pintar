@@ -1,0 +1,219 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (isVerified() && request.auth.token.email == 'syafiinmuslimin123@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 3 && val.size() <= 160 && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidJenjang(val) {
+      return val in ['SD / MI', 'SMP / MTs', 'SMA / MA', 'SMK'];
+    }
+
+    function isValidUserProfileCreate(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'schoolName', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100
+        && isValidEmail(data.email)
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 150))
+        && data.role == 'guru'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserProfileUpdate(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'schoolName', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100
+        && isValidEmail(data.email)
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 150))
+        && data.role in ['guru', 'admin']
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPerangkatDoc(data, userId, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'judul', 'jenjang', 'fase', 'kelas', 'mataPelajaran', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'judul', 'jenjang', 'fase', 'kelas', 'mataPelajaran', 'payload', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == docId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.judul is string && data.judul.size() >= 3 && data.judul.size() <= 240
+        && isValidJenjang(data.jenjang)
+        && data.fase is string && data.fase.size() >= 1 && data.fase.size() <= 40
+        && data.kelas is string && data.kelas.size() >= 1 && data.kelas.size() <= 40
+        && data.mataPelajaran is string && data.mataPelajaran.size() >= 1 && data.mataPelajaran.size() <= 120
+        && data.payload is map
+        && data.updatedAt == request.time;
+    }
+
+    function isValidMateriDoc(data, userId, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'judul', 'jenjang', 'mataPelajaran', 'slideCount', 'theme', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'judul', 'jenjang', 'mataPelajaran', 'slideCount', 'theme', 'payload', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == docId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.judul is string && data.judul.size() >= 3 && data.judul.size() <= 240
+        && isValidJenjang(data.jenjang)
+        && data.mataPelajaran is string && data.mataPelajaran.size() >= 1 && data.mataPelajaran.size() <= 120
+        && data.slideCount is int && data.slideCount >= 1 && data.slideCount <= 30
+        && data.theme in ['emerald', 'sky', 'slate', 'ochre']
+        && data.payload is map
+        && data.updatedAt == request.time;
+    }
+
+    function isValidBankSoalDoc(data, userId, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'judul', 'jenjang', 'mataPelajaran', 'jenisEvaluasi', 'jumlahPg', 'jumlahUraian', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'judul', 'jenjang', 'mataPelajaran', 'jenisEvaluasi', 'jumlahPg', 'jumlahUraian', 'payload', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == docId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.judul is string && data.judul.size() >= 3 && data.judul.size() <= 240
+        && isValidJenjang(data.jenjang)
+        && data.mataPelajaran is string && data.mataPelajaran.size() >= 1 && data.mataPelajaran.size() <= 120
+        && data.jenisEvaluasi is string && data.jenisEvaluasi.size() >= 1 && data.jenisEvaluasi.size() <= 80
+        && data.jumlahPg is int && data.jumlahPg >= 0 && data.jumlahPg <= 50
+        && data.jumlahUraian is int && data.jumlahUraian >= 0 && data.jumlahUraian <= 30
+        && data.payload is map
+        && data.updatedAt == request.time;
+    }
+
+    // Admin registry: strictly read-only for self/admin
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // User profiles (contains email PII — isolated to owner & admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfileCreate(incoming(), userId);
+      allow update: if isValidId(userId) && isValidUserProfileUpdate(incoming(), userId) && (
+        (
+          isOwner(userId)
+          && incoming().uid == existing().uid
+          && incoming().role == existing().role
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'schoolName', 'email', 'updatedAt'])
+        ) || (
+          isAdmin()
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'schoolName', 'role', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Subcollection: Perangkat Pembelajaran
+      match /perangkat/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && isValidPerangkatDoc(incoming(), userId, docId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) && isValidPerangkatDoc(incoming(), userId, docId)
+          && (
+            (
+              isOwner(userId)
+              && incoming().id == existing().id
+              && incoming().ownerId == existing().ownerId
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly(['judul', 'jenjang', 'fase', 'kelas', 'mataPelajaran', 'payload', 'updatedAt'])
+            ) || (
+              isAdmin()
+              && incoming().id == existing().id
+              && incoming().ownerId == existing().ownerId
+              && incoming().createdAt == existing().createdAt
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: Materi Ajar (PPT)
+      match /materi/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && isValidMateriDoc(incoming(), userId, docId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) && isValidMateriDoc(incoming(), userId, docId)
+          && (
+            (
+              isOwner(userId)
+              && incoming().id == existing().id
+              && incoming().ownerId == existing().ownerId
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly(['judul', 'jenjang', 'mataPelajaran', 'slideCount', 'theme', 'payload', 'updatedAt'])
+            ) || (
+              isAdmin()
+              && incoming().id == existing().id
+              && incoming().ownerId == existing().ownerId
+              && incoming().createdAt == existing().createdAt
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: Bank Soal (Kisi-kisi, PG, Uraian)
+      match /bankSoal/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && isValidBankSoalDoc(incoming(), userId, docId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) && isValidBankSoalDoc(incoming(), userId, docId)
+          && (
+            (
+              isOwner(userId)
+              && incoming().id == existing().id
+              && incoming().ownerId == existing().ownerId
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly(['judul', 'jenjang', 'mataPelajaran', 'jenisEvaluasi', 'jumlahPg', 'jumlahUraian', 'payload', 'updatedAt'])
+            ) || (
+              isAdmin()
+              && incoming().id == existing().id
+              && incoming().ownerId == existing().ownerId
+              && incoming().createdAt == existing().createdAt
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+      }
+    }
+  }
+}

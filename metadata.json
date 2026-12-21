@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Guru Pintar",
+  "description": "Aplikasi pembuat dan pengunduh perangkat pembelajaran Kurikulum Merdeka lengkap meliputi Modul Ajar, CP/TP/ATP, LKPD, dan Asesmen.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

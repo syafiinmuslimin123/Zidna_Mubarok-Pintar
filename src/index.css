@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Source Serif 4", ui-serif, Georgia, Cambria, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #F6F7F5;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #EFEFE9;
+  --color-ink: #141E1B;
+  --color-ink-muted: #4C5A55;
+  --color-ink-subtle: #6D7B76;
+  --color-line: #DFE3DE;
+  --color-line-strong: #C9D0C8;
+  --color-accent: #0F5C4D;
+  --color-accent-hover: #0B4A3E;
+  --color-accent-soft: #E8F1EE;
+  --color-ochre: #9A6316;
+  --color-ochre-soft: #FBF4E7;
+  --color-danger: #B42318;
+  --color-danger-soft: #FEF3F2;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color: var(--color-ink);
+    background-color: var(--color-canvas);
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.doc-paper {
+  font-family: var(--font-serif);
+  color: #1A211E;
+  line-height: 1.68;
+}
+
+.doc-paper h1,
+.doc-paper h2,
+.doc-paper h3,
+.doc-paper h4 {
+  font-family: var(--font-sans);
+  color: #111917;
+  text-wrap: balance;
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.doc-table th,
+.doc-table td {
+  border: 1px solid #CFD6CF;
+  padding: 0.625rem 0.75rem;
+  vertical-align: top;
+  text-align: left;
+}
+
+.doc-table th {
+  background-color: #EFF3F1;
+  color: #141E1B;
+  font-weight: 600;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.writing-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 29px,
+    #D5DCD6 29px,
+    #D5DCD6 30px
+  );
+  min-height: 90px;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm 14mm 16mm 14mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    font-size: 10.5pt;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+    background: #FFFFFF !important;
+  }
+
+  .print-page-break {
+    page-break-before: always;
+    break-before: page;
+  }
+
+  .print-avoid-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .doc-table th {
+    background-color: #F0F3F1 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .writing-lines {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
