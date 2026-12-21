@@ -23,7 +23,9 @@ import {
   MateriAjarPackage,
   PerangkatPackage,
   UserProfile,
+  UserStatus,
 } from '../types/perangkat';
+import { normalizeUserStatus, stripMateriSlideImages } from './validators';
 
 const LS_PERANGKAT = 'guru_pintar_archive_v1';
 const LS_MATERI = 'guru_pintar_materi_v1';
@@ -118,6 +120,7 @@ export async function ensureUserProfile(input: {
     email: input.email.slice(0, 160),
     schoolName: cleanSchool,
     role: isAdminEmail ? 'admin' : 'guru',
+    status: isAdminEmail ? 'approved' : 'pending',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -135,24 +138,28 @@ export async function ensureUserProfile(input: {
     if (snap.exists()) {
       const data = snap.data();
       const role = isAdminEmail || hasAdminDoc || data.role === 'admin' ? 'admin' : 'guru';
+      const status = role === 'admin' ? 'approved' : normalizeUserStatus(data.status, role);
       return {
         uid: input.uid,
         displayName: String(data.displayName || safeName),
         email: String(data.email || input.email),
         schoolName: typeof data.schoolName === 'string' ? data.schoolName : '',
         role,
+        status,
         createdAt: toIsoString(data.createdAt),
         updatedAt: toIsoString(data.updatedAt),
       };
     }
 
-    // Create new profile with safe 'guru' role (never self-assigned 'admin' in DB)
+    // Create new profile: non-admin starts as 'pending' awaiting Admin verification
+    const initialStatus: UserStatus = isAdminEmail || hasAdminDoc ? 'approved' : 'pending';
     const payload = {
       uid: input.uid,
       displayName: safeName,
       email: input.email.slice(0, 160),
       schoolName: cleanSchool,
       role: 'guru' as const,
+      status: initialStatus,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -161,6 +168,7 @@ export async function ensureUserProfile(input: {
     return {
       ...fallbackProfile,
       role: isAdminEmail || hasAdminDoc ? 'admin' : 'guru',
+      status: initialStatus,
     };
   } catch (error) {
     if (isFirestoreOfflineError(error)) {
@@ -176,20 +184,39 @@ export async function listAllUsersForAdmin(): Promise<UserProfile[]> {
   try {
     const q = query(collection(db, path), limit(100));
     const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        uid: String(data.uid || d.id),
-        displayName: String(data.displayName || 'Guru'),
-        email: String(data.email || ''),
-        schoolName: typeof data.schoolName === 'string' ? data.schoolName : '',
-        role: data.role === 'admin' ? 'admin' : 'guru',
-        createdAt: toIsoString(data.createdAt),
-        updatedAt: toIsoString(data.updatedAt),
-      };
-    });
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        const role = data.role === 'admin' ? 'admin' : 'guru';
+        return {
+          uid: String(data.uid || d.id),
+          displayName: String(data.displayName || 'Guru'),
+          email: String(data.email || ''),
+          schoolName: typeof data.schoolName === 'string' ? data.schoolName : '',
+          role,
+          status: normalizeUserStatus(data.status, role),
+          createdAt: toIsoString(data.createdAt),
+          updatedAt: toIsoString(data.updatedAt),
+        } as UserProfile;
+      })
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function updateUserStatusForAdmin(
+  targetUid: string,
+  status: UserStatus
+): Promise<void> {
+  const path = `users/${targetUid}`;
+  try {
+    await updateDoc(doc(db, 'users', targetUid), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 
@@ -325,8 +352,13 @@ export async function saveMateriItem(
   pkg: MateriAjarPackage,
   uid?: string | null
 ): Promise<void> {
+  // Keep lightweight version without large inline image data URLs for Firestore/localStorage quota safety
+  const strippedPkg = stripMateriSlideImages(
+    pkg as unknown as { slides: Array<Record<string, unknown>> }
+  ) as unknown as MateriAjarPackage;
+
   const existing = safeLoad<MateriAjarPackage>(LS_MATERI).filter((x) => x.id !== pkg.id);
-  safeSave(LS_MATERI, [pkg, ...existing]);
+  safeSave(LS_MATERI, [strippedPkg, ...existing]);
   if (!uid) return;
 
   const path = `users/${uid}/materi/${pkg.id}`;
@@ -337,7 +369,7 @@ export async function saveMateriItem(
     mataPelajaran: (pkg.formData.mataPelajaran || 'Umum').slice(0, 120),
     slideCount: Math.max(1, Math.min(30, pkg.slides.length)),
     theme: pkg.formData.theme,
-    payload: stripUndefined(pkg),
+    payload: stripUndefined(strippedPkg),
     updatedAt: serverTimestamp(),
   };
 

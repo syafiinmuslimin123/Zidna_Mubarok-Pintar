@@ -11,6 +11,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { GeneratorForm } from './components/GeneratorForm';
 import { GuideView } from './components/GuideView';
 import { MateriAjarView } from './components/MateriAjarView';
+import { PendingApprovalView } from './components/PendingApprovalView';
 import { AppSection, SidebarLayout } from './components/SidebarLayout';
 import {
   createInitialBankSoalFormData,
@@ -52,6 +53,7 @@ import {
   saveMateriItem,
   savePerangkatItem,
 } from './utils/firestoreRepo';
+import { normalizeUserStatus } from './utils/validators';
 
 function makeIdlePartStates(): Record<DocumentPartKey, PartGenerationState> {
   return {
@@ -101,6 +103,7 @@ const DEMO_PROFILE: UserProfile = {
 function GuruPintarApp() {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
   const [activeSection, setActiveSection] = useState<AppSection>('perangkat');
 
   // Perangkat Pembelajaran state
@@ -149,11 +152,13 @@ function GuruPintarApp() {
           });
           setUser(profile);
         } catch {
+          const isAdmin = isVerifiedAdminEmail(fbUser.email, fbUser.emailVerified);
           setUser({
             uid: fbUser.uid,
             displayName: fbUser.displayName || 'Guru',
             email: fbUser.email || '',
-            role: isVerifiedAdminEmail(fbUser.email, fbUser.emailVerified) ? 'admin' : 'guru',
+            role: isAdmin ? 'admin' : 'guru',
+            status: isAdmin ? 'approved' : 'pending',
           });
         }
       } else {
@@ -198,6 +203,30 @@ function GuruPintarApp() {
     setUser(profile);
     setActiveSection('perangkat');
     showToast(`Selamat datang, ${profile.displayName}.`);
+  };
+
+  const handleRefreshApproval = async () => {
+    const fbUser = auth.currentUser;
+    if (!fbUser) return;
+    setCheckingStatus(true);
+    try {
+      const profile = await ensureUserProfile({
+        uid: fbUser.uid,
+        email: fbUser.email || '',
+        displayName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Guru',
+        emailVerified: fbUser.emailVerified,
+      });
+      setUser(profile);
+      if (normalizeUserStatus(profile.status, profile.role) === 'approved') {
+        showToast('Akun Anda telah diverifikasi! Selamat datang di Guru Pintar.');
+      } else {
+        showToast('Status masih menunggu verifikasi administrator.');
+      }
+    } catch {
+      showToast('Gagal memeriksa status akun. Periksa koneksi internet Anda.');
+    } finally {
+      setCheckingStatus(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -388,7 +417,22 @@ function GuruPintarApp() {
     return (
       <AuthPage
         onAuthenticated={handleAuthenticated}
-        onEnterPreview={() => setUser(DEMO_PROFILE)}
+        onEnterPreview={() => setUser({ ...DEMO_PROFILE, status: 'approved' })}
+      />
+    );
+  }
+
+  const effectiveStatus = user.isDemo
+    ? 'approved'
+    : normalizeUserStatus(user.status, user.role);
+
+  if (effectiveStatus !== 'approved') {
+    return (
+      <PendingApprovalView
+        user={user}
+        checking={checkingStatus}
+        onRefreshStatus={handleRefreshApproval}
+        onLogout={handleLogout}
       />
     );
   }
@@ -511,6 +555,7 @@ function GuruPintarApp() {
             materi: materiArchive.length,
             bankSoal: bankSoalArchive.length,
           }}
+          onToast={showToast}
         />
       )}
 

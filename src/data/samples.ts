@@ -42,6 +42,7 @@ export function createSampleMateriPackage(): MateriAjarPackage {
         ],
         catatanGuru:
           'Sapa siswa dan buka dengan pertanyaan ringan: makanan apa yang dimakan tadi pagi dan ke mana perginya energi dari makanan tersebut?',
+        saranGambar: 'Ilustrasi piring gizi seimbang atau siluet tubuh manusia dengan ikon nutrisi.',
       },
       {
         nomor: 2,
@@ -55,6 +56,7 @@ export function createSampleMateriPackage(): MateriAjarPackage {
         ],
         contohKontekstual:
           'Pernahkah kalian merasa lemas jika melewatkan sarapan sebelum upacara hari Senin?',
+        saranGambar: 'Foto siswa sedang belajar aktif atau infografis target belajar.',
         catatanGuru:
           'Bacakan tujuan secara singkat agar siswa memahami fokus belajar dan target kompetensi.',
       },
@@ -72,6 +74,7 @@ export function createSampleMateriPackage(): MateriAjarPackage {
           'Dibantu oleh enzim pencernaan di mulut, lambung, dan usus halus.',
           'Contoh: amilase mengubah pati menjadi gula sederhana (maltosa).',
         ],
+        saranGambar: 'Ilustrasi perbandingan gigi mengunyah vs molekul enzim bekerja.',
         catatanGuru:
           'Minta siswa mengunyah sepotong kecil roti tawar selama 30 detik dan rasakan perubahan rasa manisnya sebagai bukti enzim amilase.',
       },
@@ -86,6 +89,7 @@ export function createSampleMateriPackage(): MateriAjarPackage {
         ],
         contohKontekstual:
           'Makan terlalu cepat membuat kerja lambung lebih berat dan memicu rasa begah.',
+        saranGambar: 'Diagram berlabel saluran pencernaan: mulut, kerongkongan, dan lambung.',
         catatanGuru:
           'Tunjukkan analogi gerak peristaltik seperti meremas selang lentur untuk mendorong bola kecil.',
       },
@@ -103,6 +107,7 @@ export function createSampleMateriPackage(): MateriAjarPackage {
           'Kantong empedu menyimpan empedu sementara sebelum dialirkan ke usus.',
           'Pankreas memproduksi enzim amilase, tripsin, dan lipase.',
         ],
+        saranGambar: 'Gambar anatomi hati, kantong empedu, pankreas, dan vili usus halus.',
         catatanGuru:
           'Tekankan bahwa makanan tidak melewati hati dan pankreas, melainkan keduanya menyalurkan zat ke usus halus.',
       },

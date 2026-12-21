@@ -120,3 +120,40 @@ export function buildBankSoalKisiCsv(pkg: BankSoalPackage): string {
   );
   return [headers.join(','), ...rows].join('\n');
 }
+
+export function validatePasswordChange(
+  newPassword: string,
+  confirmPassword: string
+): string | null {
+  if (newPassword.length < 6) {
+    return 'Kata sandi baru minimal 6 karakter.';
+  }
+  if (newPassword !== confirmPassword) {
+    return 'Konfirmasi kata sandi tidak cocok.';
+  }
+  return null;
+}
+
+export function normalizeUserStatus(
+  raw: unknown,
+  role?: unknown
+): 'pending' | 'approved' | 'rejected' {
+  if (role === 'admin') return 'approved';
+  if (raw === 'pending' || raw === 'approved' || raw === 'rejected') {
+    return raw;
+  }
+  // Backward compatibility for accounts created before verification workflow was added
+  return 'approved';
+}
+
+export function stripMateriSlideImages<T extends { slides: Array<Record<string, unknown>> }>(
+  pkg: T
+): T {
+  return {
+    ...pkg,
+    slides: pkg.slides.map((slide) => {
+      const { imageDataUrl: _ignored, ...rest } = slide;
+      return rest;
+    }),
+  };
+}

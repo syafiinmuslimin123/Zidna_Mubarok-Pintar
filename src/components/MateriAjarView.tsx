@@ -1,12 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   AlertCircle,
+  AlignLeft,
+  AlignRight,
   ChevronLeft,
   ChevronRight,
   Download,
+  ImagePlus,
   Loader2,
   Presentation,
   Sparkles,
+  Trash2,
   Wand2,
 } from 'lucide-react';
 import {
@@ -17,7 +21,8 @@ import {
   SAMPLE_TOPICS,
 } from '../data/curriculum';
 import { createSampleMateriPackage } from '../data/samples';
-import { Jenjang, MateriAjarPackage, MateriFormData, MateriTheme } from '../types/perangkat';
+import { Jenjang, MateriAjarPackage, MateriFormData, MateriSlide, MateriTheme } from '../types/perangkat';
+import { readAndResizeSlideImage } from '../utils/imageUtils';
 import { downloadMateriPptx } from '../utils/pptExporter';
 import { sanitizeSlideNumber, validateTopicTitle } from '../utils/validators';
 
@@ -38,8 +43,10 @@ export function MateriAjarView({
 }: MateriAjarViewProps) {
   const [generating, setGenerating] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
   const [error, setError] = useState('');
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const faseOptions = FASE_BY_JENJANG[formData.jenjang];
   const mapelPresets = MAPEL_BY_JENJANG[formData.jenjang];
@@ -137,16 +144,50 @@ export function MateriAjarView({
     MATERI_THEMES.find((t) => t.id === (currentPackage?.formData.theme || formData.theme)) ||
     MATERI_THEMES[1];
 
-  const handleUpdateSlideTitle = (newTitle: string) => {
+  const updateActiveSlide = (patch: Partial<MateriSlide>) => {
     if (!currentPackage) return;
     const nextSlides = currentPackage.slides.map((s, idx) =>
-      idx === safeIdx ? { ...s, judul: newTitle } : s
+      idx === safeIdx ? { ...s, ...patch } : s
     );
     onPackageChange({ ...currentPackage, updatedAt: new Date().toISOString(), slides: nextSlides });
   };
 
+  const handleUpdateSlideTitle = (newTitle: string) => {
+    updateActiveSlide({ judul: newTitle });
+  };
+
+  const handleImageFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !currentPackage) return;
+    setError('');
+    setImageUploading(true);
+    try {
+      const processed = await readAndResizeSlideImage(file);
+      updateActiveSlide({
+        imageDataUrl: processed.dataUrl,
+        imageName: processed.name,
+        imagePosition: activeSlide?.imagePosition || 'right',
+      });
+      onToast(`Gambar "${processed.name}" ditambahkan ke Slide ${safeIdx + 1}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal memuat gambar.');
+    } finally {
+      setImageUploading(false);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    updateActiveSlide({
+      imageDataUrl: undefined,
+      imageName: undefined,
+      imageCaption: undefined,
+    });
+    onToast(`Gambar pada Slide ${safeIdx + 1} dihapus.`);
+  };
+
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[356px_minmax(0,1fr)] xl:grid-cols-[392px_minmax(0,1fr)]">
       <aside className="no-print lg:sticky lg:top-24">
         <form
           onSubmit={handleGenerate}
@@ -212,7 +253,7 @@ export function MateriAjarView({
                   id="materi-jenjang"
                   value={formData.jenjang}
                   onChange={(e) => handleJenjangChange(e.target.value as Jenjang)}
-                  className="w-full rounded-lg border border-[#C9D0C8] bg-white px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-[#C9D0C8] bg-white px-2.5 py-2 text-sm"
                 >
                   {JENJANG_OPTIONS.map((j) => (
                     <option key={j} value={j}>
@@ -229,7 +270,7 @@ export function MateriAjarView({
                   id="materi-kelas"
                   value={formData.kelas}
                   onChange={(e) => handleKelasChange(e.target.value)}
-                  className="w-full rounded-lg border border-[#C9D0C8] bg-white px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-[#C9D0C8] bg-white px-2.5 py-2 text-sm"
                 >
                   {faseOptions.map((item) => (
                     <option key={item.kelas} value={item.kelas}>
@@ -259,7 +300,7 @@ export function MateriAjarView({
               </datalist>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[120px_minmax(0,1fr)]">
               <div>
                 <label htmlFor="materi-slide" className="mb-1 block text-xs font-semibold text-[#33403B]">
                   Jumlah Slide
@@ -268,7 +309,7 @@ export function MateriAjarView({
                   id="materi-slide"
                   value={formData.jumlahSlide}
                   onChange={(e) => onFormChange({ ...formData, jumlahSlide: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#C9D0C8] bg-white px-3 py-2 text-sm tabular-nums"
+                  className="w-full rounded-lg border border-[#C9D0C8] bg-white px-2.5 py-2 text-sm tabular-nums"
                 >
                   {[6, 8, 10, 12, 15].map((n) => (
                     <option key={n} value={n}>
@@ -291,7 +332,7 @@ export function MateriAjarView({
                       gayaBahasa: e.target.value as MateriFormData['gayaBahasa'],
                     })
                   }
-                  className="w-full rounded-lg border border-[#C9D0C8] bg-white px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-[#C9D0C8] bg-white px-2.5 py-2 text-sm"
                 >
                   <option value="Interaktif & Menarik">Interaktif &amp; Menarik</option>
                   <option value="Ringkas & Padat">Ringkas &amp; Padat</option>
@@ -462,205 +503,373 @@ export function MateriAjarView({
             </div>
 
             {/* Active 16:9 Slide Canvas Preview */}
-            {activeSlide && (
-              <div className="overflow-hidden rounded-xl border border-[#DFE3DE] bg-white shadow-xs">
-                <div
-                  className="relative flex aspect-[16/9] w-full flex-col justify-between overflow-hidden p-6 sm:p-10"
-                  style={{
-                    backgroundColor:
-                      activeSlide.tipe === 'title' || safeIdx === 0
-                        ? `#${theme.primary}`
-                        : `#${theme.surface}`,
-                    color:
-                      activeSlide.tipe === 'title' || safeIdx === 0
-                        ? '#FFFFFF'
-                        : `#${theme.text}`,
-                  }}
-                >
-                  {activeSlide.tipe === 'title' || safeIdx === 0 ? (
-                    <>
-                      <div className="my-auto max-w-2xl">
-                        <p
-                          className="text-xs font-semibold tracking-wide sm:text-sm"
-                          style={{ color: `#${theme.accent}` }}
-                        >
-                          {currentPackage.formData.jenjang} · {currentPackage.formData.fase} (
-                          {currentPackage.formData.kelas}) · {currentPackage.formData.mataPelajaran}
-                        </p>
-                        <h3 className="mt-3 text-2xl font-bold leading-tight sm:text-4xl">
-                          {activeSlide.judul}
-                        </h3>
-                        <p className="mt-3 text-sm text-white/90 sm:text-base">
-                          {activeSlide.subjudul || currentPackage.subjudul}
-                        </p>
-                        {activeSlide.poin.length > 0 && (
-                          <ul className="mt-5 list-disc space-y-1.5 pl-5 text-xs text-white/85 sm:text-sm">
-                            {activeSlide.poin.slice(0, 3).map((pt, i) => (
-                              <li key={i}>{pt}</li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                      <p className="text-xs" style={{ color: `#${theme.accent}` }}>
-                        {[currentPackage.formData.namaPenyusun, currentPackage.formData.namaSekolah]
-                          .filter(Boolean)
-                          .join(' · ') || 'Guru Pintar'}
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <div>
-                        <p
-                          className="text-[11px] font-semibold sm:text-xs"
-                          style={{ color: `#${theme.primary}` }}
-                        >
-                          Slide {safeIdx + 1} ·{' '}
-                          {activeSlide.tipe === 'activity'
-                            ? 'Aktivitas Kelas'
-                            : activeSlide.tipe === 'summary'
-                            ? 'Rangkuman'
-                            : 'Materi Inti'}
-                        </p>
-                        <h3 className="mt-1 text-lg font-bold leading-snug sm:text-2xl">
-                          {activeSlide.judul}
-                        </h3>
+            {activeSlide && (() => {
+              const isTitleSlide = activeSlide.tipe === 'title' || safeIdx === 0;
+              const hasImg = Boolean(activeSlide.imageDataUrl);
+              const imgLeft = activeSlide.imagePosition === 'left';
+              const slideNo = String(safeIdx + 1).padStart(2, '0');
+              const kickerLabel =
+                activeSlide.tipe === 'activity'
+                  ? 'AKTIVITAS KELAS'
+                  : activeSlide.tipe === 'summary'
+                  ? 'RANGKUMAN & REFLEKSI'
+                  : activeSlide.tipe === 'two-column'
+                  ? 'PERBANDINGAN KONSEP'
+                  : 'MATERI INTI';
+
+              return (
+                <div className="overflow-hidden rounded-2xl border border-[#DFE3DE] bg-white shadow-sm">
+                  <div
+                    className="relative flex aspect-[16/9] w-full flex-col justify-between overflow-hidden"
+                    style={{
+                      backgroundColor: isTitleSlide ? `#${theme.primary}` : `#${theme.surface}`,
+                      color: isTitleSlide ? '#FFFFFF' : `#${theme.text}`,
+                    }}
+                  >
+                    {isTitleSlide ? (
+                      <>
+                        {/* Modern layered cover accents */}
                         <div
-                          className="mt-2 h-0.5 w-full"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-white/10"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -right-10 -bottom-24 h-56 w-56 rounded-full"
+                          style={{ backgroundColor: `#${theme.accent}`, opacity: 0.16 }}
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 left-0 w-2.5"
                           style={{ backgroundColor: `#${theme.accent}` }}
                         />
-                      </div>
 
-                      <div className="my-auto py-3">
-                        {activeSlide.tipe === 'two-column' &&
-                        activeSlide.kolomKanan &&
-                        activeSlide.kolomKanan.length > 0 ? (
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+                        <div
+                          className={`relative z-10 grid flex-1 items-center gap-6 px-7 py-6 sm:px-11 sm:py-9 ${
+                            hasImg ? 'grid-cols-12' : 'grid-cols-1'
+                          }`}
+                        >
+                          <div className={hasImg ? 'col-span-7' : 'max-w-2xl'}>
+                            <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-[10px] font-semibold tracking-wide text-white sm:text-xs">
+                              {currentPackage.formData.jenjang} · {currentPackage.formData.fase} (
+                              {currentPackage.formData.kelas}) · {currentPackage.formData.mataPelajaran}
+                            </span>
+                            <h3 className={`mt-3 font-bold leading-tight ${hasImg ? 'text-xl sm:text-3xl' : 'text-2xl sm:text-4xl'}`}>
+                              {activeSlide.judul}
+                            </h3>
                             <div
-                              className="rounded-lg border bg-white p-3.5 sm:p-5"
-                              style={{ borderColor: `#${theme.accent}` }}
-                            >
-                              <ul className="list-disc space-y-1.5 pl-4 text-xs sm:text-sm">
-                                {activeSlide.poin.map((pt, i) => (
+                              className="mt-3 h-1 w-16 rounded-full"
+                              style={{ backgroundColor: `#${theme.accent}` }}
+                            />
+                            <p className="mt-3 text-xs text-white/90 sm:text-sm">
+                              {activeSlide.subjudul || currentPackage.subjudul}
+                            </p>
+                            {activeSlide.poin.length > 0 && (
+                              <ul className="mt-4 list-disc space-y-1 pl-4 text-[11px] text-white/85 sm:text-xs">
+                                {activeSlide.poin.slice(0, 3).map((pt, i) => (
                                   <li key={i}>{pt}</li>
                                 ))}
                               </ul>
-                            </div>
-                            <div
-                              className="rounded-lg border bg-white p-3.5 sm:p-5"
-                              style={{ borderColor: `#${theme.accent}` }}
-                            >
-                              <ul className="list-disc space-y-1.5 pl-4 text-xs sm:text-sm">
-                                {activeSlide.kolomKanan.map((pt, i) => (
-                                  <li key={i}>{pt}</li>
-                                ))}
-                              </ul>
-                            </div>
+                            )}
                           </div>
-                        ) : activeSlide.tipe === 'activity' ? (
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:gap-4">
-                            <div
-                              className="rounded-lg border bg-white p-4 sm:col-span-8 sm:p-5"
-                              style={{ borderColor: `#${theme.accent}` }}
-                            >
-                              <p
-                                className="mb-2 text-xs font-semibold"
+
+                          {hasImg && (
+                            <div className="col-span-5 flex h-full max-h-[260px] flex-col overflow-hidden rounded-xl border border-white/40 bg-white/95 p-2 shadow-lg">
+                              <img
+                                src={activeSlide.imageDataUrl}
+                                alt={activeSlide.imageCaption || activeSlide.judul}
+                                className="min-h-0 flex-1 rounded-lg object-contain"
+                              />
+                              {activeSlide.imageCaption && (
+                                <p className="mt-1.5 truncate text-center text-[10px] italic text-[#4C5A55]">
+                                  {activeSlide.imageCaption}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="relative z-10 px-7 pb-4 text-[11px] font-semibold sm:px-11 sm:pb-6 sm:text-xs" style={{ color: `#${theme.accent}` }}>
+                          {[currentPackage.formData.namaPenyusun, currentPackage.formData.namaSekolah]
+                            .filter(Boolean)
+                            .join(' · ') || 'Guru Pintar'}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {/* Top slim accent bar */}
+                        <div
+                          aria-hidden="true"
+                          className="h-1.5 w-full shrink-0"
+                          style={{ backgroundColor: `#${theme.primary}` }}
+                        />
+                        {/* Subtle corner decorative arc */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-14 -right-14 h-36 w-36 rounded-full"
+                          style={{ backgroundColor: `#${theme.accent}`, opacity: 0.45 }}
+                        />
+
+                        <div className="relative z-10 flex flex-1 flex-col justify-between px-6 pt-4 pb-3 sm:px-9 sm:pt-5 sm:pb-4">
+                          {/* Modern Header */}
+                          <div>
+                            <div className="flex items-center gap-2.5">
+                              <span
+                                className="inline-flex h-6 min-w-[28px] items-center justify-center rounded-md px-1.5 font-mono text-[10px] font-bold text-white sm:text-[11px]"
+                                style={{ backgroundColor: `#${theme.primary}` }}
+                              >
+                                {slideNo}
+                              </span>
+                              <span
+                                className="text-[10px] font-bold tracking-[0.14em] sm:text-[11px]"
                                 style={{ color: `#${theme.primary}` }}
                               >
-                                Langkah Aktivitas
-                              </p>
-                              <ol className="list-decimal space-y-1.5 pl-4 text-xs sm:text-sm">
-                                {activeSlide.poin.map((pt, i) => (
-                                  <li key={i}>{pt}</li>
-                                ))}
-                              </ol>
+                                {kickerLabel}
+                              </span>
                             </div>
-                            <div
-                              className="rounded-lg p-4 text-white sm:col-span-4 sm:p-5"
-                              style={{ backgroundColor: `#${theme.primary}` }}
-                            >
-                              <p
-                                className="mb-1.5 text-xs font-semibold"
-                                style={{ color: `#${theme.accent}` }}
-                              >
-                                Petunjuk Waktu
-                              </p>
-                              <p className="text-xs leading-relaxed sm:text-sm">
-                                {activeSlide.aktivitasKelas ||
-                                  activeSlide.contohKontekstual ||
-                                  'Diskusikan bersama kelompok dan sampaikan hasilnya.'}
-                              </p>
+                            <h3 className="mt-1.5 text-lg font-bold leading-snug sm:text-2xl">
+                              {activeSlide.judul}
+                            </h3>
+                            <div className="mt-2 flex items-center">
+                              <div
+                                className="h-1 w-16 rounded-l-full"
+                                style={{ backgroundColor: `#${theme.primary}` }}
+                              />
+                              <div
+                                className="h-0.5 flex-1 rounded-r-full"
+                                style={{ backgroundColor: `#${theme.accent}` }}
+                              />
                             </div>
                           </div>
-                        ) : (
-                          <div className="space-y-3">
-                            <div
-                              className="rounded-lg border bg-white p-4 sm:p-6"
-                              style={{ borderColor: `#${theme.accent}` }}
-                            >
-                              <ul className="list-disc space-y-2 pl-5 text-xs sm:text-base">
-                                {activeSlide.poin.map((pt, i) => (
-                                  <li key={i}>{pt}</li>
+
+                          {/* Body Area */}
+                          <div className="my-auto py-3">
+                            {hasImg ? (
+                              <div className="grid grid-cols-12 items-center gap-3 sm:gap-4">
+                                {imgLeft && (
+                                  <div
+                                    className="col-span-5 flex max-h-[215px] flex-col overflow-hidden rounded-xl border bg-white p-2 shadow-xs"
+                                    style={{ borderColor: `#${theme.accent}` }}
+                                  >
+                                    <img
+                                      src={activeSlide.imageDataUrl}
+                                      alt={activeSlide.imageCaption || activeSlide.judul}
+                                      className="min-h-0 flex-1 rounded-lg object-contain"
+                                    />
+                                    {activeSlide.imageCaption && (
+                                      <p className="mt-1 truncate text-center text-[10px] italic text-[#4C5A55]">
+                                        {activeSlide.imageCaption}
+                                      </p>
+                                    )}
+                                  </div>
+                                )}
+
+                                <div className="col-span-7 flex flex-col justify-center gap-2">
+                                  <div
+                                    className="relative overflow-hidden rounded-xl border bg-white py-2.5 pr-3.5 pl-4.5 shadow-xs sm:py-3 sm:pr-4 sm:pl-5"
+                                    style={{ borderColor: `#${theme.accent}` }}
+                                  >
+                                    <div
+                                      aria-hidden="true"
+                                      className="absolute inset-y-0 left-0 w-1.5"
+                                      style={{ backgroundColor: `#${theme.primary}` }}
+                                    />
+                                    <ul className="list-disc space-y-1 pl-4 text-[11px] leading-snug sm:text-xs">
+                                      {(activeSlide.tipe === 'two-column' && activeSlide.kolomKanan?.length
+                                        ? [...activeSlide.poin, ...activeSlide.kolomKanan].slice(0, 6)
+                                        : activeSlide.poin
+                                      ).map((pt, i) => (
+                                        <li key={i}>{pt}</li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                  {(activeSlide.contohKontekstual || activeSlide.aktivitasKelas) && (
+                                    <div
+                                      className="rounded-lg px-3 py-1.5 text-[10px] italic leading-snug sm:text-[11px]"
+                                      style={{ backgroundColor: `#${theme.accent}` }}
+                                    >
+                                      {activeSlide.contohKontekstual || activeSlide.aktivitasKelas}
+                                    </div>
+                                  )}
+                                </div>
+
+                                {!imgLeft && (
+                                  <div
+                                    className="col-span-5 flex max-h-[215px] flex-col overflow-hidden rounded-xl border bg-white p-2 shadow-xs"
+                                    style={{ borderColor: `#${theme.accent}` }}
+                                  >
+                                    <img
+                                      src={activeSlide.imageDataUrl}
+                                      alt={activeSlide.imageCaption || activeSlide.judul}
+                                      className="min-h-0 flex-1 rounded-lg object-contain"
+                                    />
+                                    {activeSlide.imageCaption && (
+                                      <p className="mt-1 truncate text-center text-[10px] italic text-[#4C5A55]">
+                                        {activeSlide.imageCaption}
+                                      </p>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            ) : activeSlide.tipe === 'two-column' &&
+                              activeSlide.kolomKanan &&
+                              activeSlide.kolomKanan.length > 0 ? (
+                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+                                {[
+                                  { label: 'ASPEK PERTAMA', items: activeSlide.poin, topColor: `#${theme.primary}` },
+                                  { label: 'ASPEK PEMBANDING', items: activeSlide.kolomKanan, topColor: `#${theme.muted}` },
+                                ].map((col, cIdx) => (
+                                  <div
+                                    key={cIdx}
+                                    className="overflow-hidden rounded-xl border bg-white shadow-xs"
+                                    style={{ borderColor: `#${theme.accent}` }}
+                                  >
+                                    <div className="h-1.5 w-full" style={{ backgroundColor: col.topColor }} />
+                                    <div className="p-3.5 sm:p-4">
+                                      <p className="mb-2 text-[10px] font-bold tracking-[0.12em]" style={{ color: col.topColor }}>
+                                        {col.label}
+                                      </p>
+                                      <ul className="list-disc space-y-1.5 pl-4 text-xs sm:text-[13px]">
+                                        {col.items.map((pt, i) => (
+                                          <li key={i}>{pt}</li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  </div>
                                 ))}
-                              </ul>
-                            </div>
-                            {activeSlide.contohKontekstual && (
-                              <div
-                                className="rounded-lg px-4 py-2.5 text-xs italic sm:text-sm"
-                                style={{ backgroundColor: `#${theme.accent}` }}
-                              >
-                                {activeSlide.contohKontekstual}
+                              </div>
+                            ) : activeSlide.tipe === 'activity' ? (
+                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:gap-4">
+                                <div
+                                  className="rounded-xl border bg-white p-4 shadow-xs sm:col-span-8 sm:p-5"
+                                  style={{ borderColor: `#${theme.accent}` }}
+                                >
+                                  <p
+                                    className="mb-3 text-[10px] font-bold tracking-[0.12em]"
+                                    style={{ color: `#${theme.primary}` }}
+                                  >
+                                    LANGKAH AKTIVITAS SISWA
+                                  </p>
+                                  <ol className="space-y-2.5 text-xs sm:text-[13px]">
+                                    {activeSlide.poin.map((pt, i) => (
+                                      <li key={i} className="flex items-start gap-2.5">
+                                        <span
+                                          className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                                          style={{ backgroundColor: `#${theme.primary}` }}
+                                        >
+                                          {i + 1}
+                                        </span>
+                                        <span>{pt}</span>
+                                      </li>
+                                    ))}
+                                  </ol>
+                                </div>
+                                <div
+                                  className="flex flex-col justify-center rounded-xl p-4 text-white sm:col-span-4 sm:p-5"
+                                  style={{ backgroundColor: `#${theme.primary}` }}
+                                >
+                                  <p
+                                    className="mb-1.5 text-[10px] font-bold tracking-[0.12em]"
+                                    style={{ color: `#${theme.accent}` }}
+                                  >
+                                    WAKTU &amp; PETUNJUK GURU
+                                  </p>
+                                  <div
+                                    className="mb-2.5 h-0.5 w-10 rounded-full"
+                                    style={{ backgroundColor: `#${theme.accent}` }}
+                                  />
+                                  <p className="text-xs leading-relaxed sm:text-[13px]">
+                                    {activeSlide.aktivitasKelas ||
+                                      activeSlide.contohKontekstual ||
+                                      'Diskusikan bersama kelompok dan sampaikan hasilnya.'}
+                                  </p>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="space-y-3">
+                                <div
+                                  className="relative overflow-hidden rounded-xl border bg-white py-4 pr-5 pl-6 shadow-xs sm:py-5 sm:pr-6 sm:pl-7"
+                                  style={{ borderColor: `#${theme.accent}` }}
+                                >
+                                  <div
+                                    aria-hidden="true"
+                                    className="absolute inset-y-0 left-0 w-1.5"
+                                    style={{ backgroundColor: `#${theme.primary}` }}
+                                  />
+                                  <ul className="list-disc space-y-2 pl-4 text-xs sm:text-[15px]">
+                                    {activeSlide.poin.map((pt, i) => (
+                                      <li key={i}>{pt}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                                {activeSlide.contohKontekstual && (
+                                  <div
+                                    className="rounded-xl px-4 py-2.5 text-xs italic sm:text-[13px]"
+                                    style={{ backgroundColor: `#${theme.accent}` }}
+                                  >
+                                    {activeSlide.contohKontekstual}
+                                  </div>
+                                )}
                               </div>
                             )}
                           </div>
-                        )}
-                      </div>
 
-                      <div
-                        className="flex items-center justify-between border-t pt-2 text-[10px] sm:text-xs"
-                        style={{
-                          borderColor: `#${theme.accent}`,
-                          color: `#${theme.muted}`,
-                        }}
-                      >
-                        <span className="truncate">
-                          {currentPackage.formData.mataPelajaran} · {currentPackage.formData.kelas}
-                        </span>
-                        <span className="tabular-nums">
-                          {safeIdx + 1} / {currentPackage.slides.length}
-                        </span>
-                      </div>
-                    </>
-                  )}
-                </div>
+                          {/* Modern Footer */}
+                          <div
+                            className="flex items-center justify-between border-t pt-2 text-[10px] sm:text-xs"
+                            style={{
+                              borderColor: `#${theme.accent}`,
+                              color: `#${theme.muted}`,
+                            }}
+                          >
+                            <span className="truncate">
+                              {currentPackage.formData.mataPelajaran} · {currentPackage.formData.kelas} ·{' '}
+                              {currentPackage.formData.namaSekolah || 'Guru Pintar'}
+                            </span>
+                            <span
+                              className="shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold tabular-nums"
+                              style={{
+                                backgroundColor: `#${theme.accent}`,
+                                color: `#${theme.primary}`,
+                              }}
+                            >
+                              {safeIdx + 1} / {currentPackage.slides.length}
+                            </span>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
 
-                {/* Slide navigation controls */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEFE9] bg-[#FAFBF9] px-4 py-3">
-                  <button
-                    type="button"
-                    disabled={safeIdx === 0}
-                    onClick={() => setActiveSlideIdx((v) => Math.max(0, v - 1))}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#C9D0C8] bg-white px-3 py-1.5 text-xs font-medium text-[#141E1B] hover:border-[#0F5C4D] disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    Sebelumnya
-                  </button>
-                  <span className="text-xs font-medium text-[#4C5A55] tabular-nums">
-                    Slide {safeIdx + 1} dari {currentPackage.slides.length}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={safeIdx >= currentPackage.slides.length - 1}
-                    onClick={() =>
-                      setActiveSlideIdx((v) => Math.min(currentPackage.slides.length - 1, v + 1))
-                    }
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#C9D0C8] bg-white px-3 py-1.5 text-xs font-medium text-[#141E1B] hover:border-[#0F5C4D] disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    Berikutnya
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
+                  {/* Slide navigation controls */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEFE9] bg-[#FAFBF9] px-4 py-3">
+                    <button
+                      type="button"
+                      disabled={safeIdx === 0}
+                      onClick={() => setActiveSlideIdx((v) => Math.max(0, v - 1))}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#C9D0C8] bg-white px-3 py-1.5 text-xs font-medium text-[#141E1B] hover:border-[#0F5C4D] disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      Sebelumnya
+                    </button>
+                    <span className="text-xs font-medium text-[#4C5A55] tabular-nums">
+                      Slide {safeIdx + 1} dari {currentPackage.slides.length}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={safeIdx >= currentPackage.slides.length - 1}
+                      onClick={() =>
+                        setActiveSlideIdx((v) => Math.min(currentPackage.slides.length - 1, v + 1))
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#C9D0C8] bg-white px-3 py-1.5 text-xs font-medium text-[#141E1B] hover:border-[#0F5C4D] disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      Berikutnya
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Thumbnail Strip */}
             <div className="flex gap-2 overflow-x-auto pb-1">
@@ -675,9 +884,10 @@ export function MateriAjarView({
                       : 'border-[#DFE3DE] bg-white hover:border-[#9AA6A0]'
                   }`}
                 >
-                  <span className="text-[11px] font-mono text-[#6D7B76] tabular-nums">
-                    Slide {idx + 1}
-                  </span>
+                  <div className="flex items-center justify-between text-[11px] font-mono text-[#6D7B76] tabular-nums">
+                    <span>Slide {idx + 1}</span>
+                    {s.imageDataUrl && <ImagePlus className="h-3 w-3 text-[#0F5C4D]" aria-label="Berisi gambar" />}
+                  </div>
                   <span className="mt-1 line-clamp-2 text-xs font-semibold text-[#141E1B]">
                     {s.judul}
                   </span>
@@ -685,10 +895,10 @@ export function MateriAjarView({
               ))}
             </div>
 
-            {/* Speaker Notes & Quick Edit */}
+            {/* Optional Slide Image + Title Edit + Speaker Notes */}
             {activeSlide && (
-              <div className="rounded-xl border border-[#DFE3DE] bg-white p-5">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-4 rounded-xl border border-[#DFE3DE] bg-white p-5">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
                     <label
                       htmlFor="quick-slide-title"
@@ -712,6 +922,119 @@ export function MateriAjarView({
                       {activeSlide.catatanGuru || 'Tidak ada catatan khusus untuk slide ini.'}
                     </p>
                   </div>
+                </div>
+
+                {/* Optional Image Upload Panel */}
+                <div className="border-t border-[#EFEFE9] pt-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="text-xs font-semibold text-[#141E1B]">
+                        Gambar Slide (Opsional)
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#6D7B76]">
+                        {activeSlide.saranGambar
+                          ? `Saran visual: ${activeSlide.saranGambar}`
+                          : 'Tambahkan foto, diagram, atau ilustrasi (PNG, JPG, WebP) bila dibutuhkan pada slide ini.'}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleImageFileSelected}
+                        className="hidden"
+                        aria-label="Pilih file gambar untuk slide"
+                      />
+                      <button
+                        type="button"
+                        disabled={imageUploading}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#0F5C4D] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F5C4D] transition-colors hover:bg-[#E8F1EE] disabled:opacity-60"
+                      >
+                        {imageUploading ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <ImagePlus className="h-3.5 w-3.5" />
+                        )}
+                        <span>{activeSlide.imageDataUrl ? 'Ganti Gambar' : 'Tambah Gambar'}</span>
+                      </button>
+                      {activeSlide.imageDataUrl && (
+                        <button
+                          type="button"
+                          onClick={handleRemoveImage}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#F5C6C3] bg-white px-2.5 py-1.5 text-xs font-medium text-[#B42318] hover:bg-[#FEF3F2]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Hapus</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {activeSlide.imageDataUrl && (
+                    <div className="mt-3 grid grid-cols-1 items-center gap-3 rounded-lg border border-[#EFEFE9] bg-[#FAFBF9] p-3 sm:grid-cols-12">
+                      <div className="flex items-center gap-3 sm:col-span-4">
+                        <img
+                          src={activeSlide.imageDataUrl}
+                          alt="Pratinjau gambar slide"
+                          className="h-14 w-20 shrink-0 rounded-md border border-[#DFE3DE] bg-white object-contain"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-[#141E1B]">
+                            {activeSlide.imageName || 'gambar-slide.jpg'}
+                          </p>
+                          <p className="text-[11px] text-[#6D7B76]">
+                            Tertanam di .pptx
+                          </p>
+                        </div>
+                      </div>
+                      <div className="sm:col-span-5">
+                        <label htmlFor="slide-img-caption" className="mb-1 block text-[11px] font-medium text-[#4C5A55]">
+                          Keterangan Gambar (Opsional)
+                        </label>
+                        <input
+                          id="slide-img-caption"
+                          type="text"
+                          value={activeSlide.imageCaption || ''}
+                          onChange={(e) => updateActiveSlide({ imageCaption: e.target.value })}
+                          placeholder="Contoh: Diagram organ"
+                          className="w-full rounded-lg border border-[#C9D0C8] bg-white px-2.5 py-1.5 text-xs text-[#141E1B]"
+                        />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <span className="mb-1 block text-[11px] font-medium text-[#4C5A55]">
+                          Posisi Gambar
+                        </span>
+                        <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#EFEFE9] p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => updateActiveSlide({ imagePosition: 'left' })}
+                            className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-md py-1 text-[11px] font-medium ${
+                              activeSlide.imagePosition === 'left'
+                                ? 'bg-white text-[#141E1B] shadow-xs'
+                                : 'text-[#4C5A55]'
+                            }`}
+                          >
+                            <AlignLeft className="h-3 w-3" />
+                            Kiri
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateActiveSlide({ imagePosition: 'right' })}
+                            className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-md py-1 text-[11px] font-medium ${
+                              activeSlide.imagePosition !== 'left'
+                                ? 'bg-white text-[#141E1B] shadow-xs'
+                                : 'text-[#4C5A55]'
+                            }`}
+                          >
+                            <AlignRight className="h-3 w-3" />
+                            Kanan
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

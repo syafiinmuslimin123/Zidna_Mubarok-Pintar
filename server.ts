@@ -494,6 +494,7 @@ const SCHEMA_MATERI_PPT = {
           kolomKanan: { type: 'array', items: { type: 'string' }, description: 'Hanya wajib diisi jika tipe adalah two-column (3-4 poin pembanding).' },
           aktivitasKelas: { type: 'string', description: 'Instruksi waktu dan teknis jika tipe adalah activity.' },
           contohKontekstual: { type: 'string', description: 'Satu contoh nyata Indonesia atau pertanyaan refleksi singkat.' },
+          saranGambar: { type: 'string', description: 'Saran singkat gambar/ilustrasi yang cocok ditambahkan guru bila dibutuhkan (mis. diagram organ lambung).' },
           catatanGuru: { type: 'string', description: 'Speaker notes praktis untuk membantu guru memaparkan slide ini.' },
         },
         required: ['nomor', 'judul', 'tipe', 'poin', 'catatanGuru'],
@@ -836,6 +837,7 @@ Ketentuan desain isi slide:
 - Sertakan minimal 1 slide bertipe "two-column" (isi poin kiri dan kolomKanan yang setara, mis. perbandingan konsep atau sebab-akibat).
 - Sertakan minimal 1 slide bertipe "activity" berisi aktivitas kelas/diskusi kelompok beserta kolom aktivitasKelas (durasi & instruksi).
 - Slide lainnya bertipe "bullets" berisi 3-5 poin ringkas, padat, mudah dibaca di proyektor kelas (jangan menumpuk paragraf panjang di slide).
+- Isi saranGambar secara ringkas pada slide yang cocok dilengkapi foto, grafik, atau diagram bila guru ingin menambahkan gambar.
 - Setiap slide wajib menyertakan catatanGuru (speaker notes) yang praktis untuk guru saat menjelaskan di depan kelas.`;
 
     try {

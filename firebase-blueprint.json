@@ -28,6 +28,10 @@
           "type": "string",
           "enum": ["guru", "admin"]
         },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"

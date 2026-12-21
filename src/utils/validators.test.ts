@@ -4,9 +4,12 @@ import {
   buildBankSoalKisiCsv,
   computeCognitiveDistribution,
   csvEscape,
+  normalizeUserStatus,
   sanitizeSlideNumber,
   slugifyFilename,
+  stripMateriSlideImages,
   validateAuthForm,
+  validatePasswordChange,
   validateTopicTitle,
 } from './validators';
 
@@ -107,4 +110,38 @@ test('csvEscape and buildBankSoalKisiCsv escape commas and quotes properly', () 
   });
   assert.ok(csv.includes('"Organ, Fungsi"'));
   assert.ok(csv.startsWith('No,Kode TP,Materi Pokok'));
+});
+
+test('validatePasswordChange enforces length and matching confirmation', () => {
+  assert.equal(validatePasswordChange('rahasia123', 'rahasia123'), null);
+  assert.ok(validatePasswordChange('12345', '12345'));
+  assert.ok(validatePasswordChange('rahasia123', 'berbeda123'));
+});
+
+test('normalizeUserStatus handles admin, explicit statuses, and legacy accounts', () => {
+  assert.equal(normalizeUserStatus('pending', 'admin'), 'approved');
+  assert.equal(normalizeUserStatus('pending', 'guru'), 'pending');
+  assert.equal(normalizeUserStatus('rejected', 'guru'), 'rejected');
+  assert.equal(normalizeUserStatus('approved', 'guru'), 'approved');
+  assert.equal(normalizeUserStatus(undefined, 'guru'), 'approved');
+});
+
+test('stripMateriSlideImages removes inline imageDataUrl while keeping metadata', () => {
+  const cleaned = stripMateriSlideImages({
+    id: 'm1',
+    slides: [
+      {
+        nomor: 1,
+        judul: 'Cover',
+        imageDataUrl: 'data:image/jpeg;base64,ABC123',
+        imageName: 'diagram.jpg',
+        imageCaption: 'Ilustrasi',
+        imagePosition: 'right',
+      },
+    ],
+  });
+  assert.equal('imageDataUrl' in cleaned.slides[0], false);
+  assert.equal(cleaned.slides[0].imageName, 'diagram.jpg');
+  assert.equal(cleaned.slides[0].imageCaption, 'Ilustrasi');
+  assert.equal(cleaned.slides[0].imagePosition, 'right');
 });

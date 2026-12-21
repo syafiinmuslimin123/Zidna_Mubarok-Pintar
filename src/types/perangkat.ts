@@ -279,6 +279,11 @@ export interface MateriSlide {
   aktivitasKelas?: string;
   contohKontekstual?: string;
   catatanGuru: string;
+  saranGambar?: string;
+  imageDataUrl?: string;
+  imageName?: string;
+  imageCaption?: string;
+  imagePosition?: 'right' | 'left';
 }
 
 export interface MateriFormData {
@@ -361,12 +366,15 @@ export interface BankSoalPackage {
 
 export type UserRole = 'guru' | 'admin';
 
+export type UserStatus = 'pending' | 'approved' | 'rejected';
+
 export interface UserProfile {
   uid: string;
   displayName: string;
   email: string;
   schoolName?: string;
   role: UserRole;
+  status?: UserStatus;
   createdAt?: string;
   updatedAt?: string;
   isDemo?: boolean;
